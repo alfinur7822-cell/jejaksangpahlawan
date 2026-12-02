@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Benteng Pertahanan Rakyat - Strategi IPAS Kelas 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #1c2419;
+            color: #1f2937;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Tekstur Peta Taktis & Karton Klasik */
+        .tactical-bg {
+            background-color: #263121;
+            background-image: 
+                radial-gradient(circle at 50% 20%, rgba(74, 98, 63, 0.35), rgba(20, 27, 17, 0.95)),
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 28px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 28px);
+        }
+        .parchment-panel {
+            background: linear-gradient(180deg, #fcf6e8 0%, #f1e4c8 100%);
+            border: 3px solid #7c5e3c;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        }
+        .btn-tactical {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+            border-bottom-width: 4px;
+        }
+        .btn-tactical:active:not(:disabled) {
+            transform: translateY(3px);
+            border-bottom-width: 1px;
+        }
+        .btn-tactical:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.88); opacity: 0; }
+            70% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<body class="tactical-bg min-h-screen flex flex-col items-center justify-between p-2 sm:p-4">
+
+    <!-- ================= HUD ATAS ================= -->
+    <header id="hud-bar" class="hidden w-full max-w-5xl parchment-panel rounded-2xl px-3 py-2 sm:px-5 sm:py-2.5 mb-2 flex flex-wrap items-center justify-between gap-2 z-10">
+        <!-- Kiri: Semangat Juang (Nyawa) & Logistik -->
+        <div class="flex items-center gap-2 sm:gap-4">
+            <div class="flex items-center gap-1.5 bg-red-100 border-2 border-red-400 rounded-xl px-2.5 py-1">
+                <span class="text-lg sm:text-xl">❤️</span>
+                <div>
+                    <div class="text-[10px] font-extrabold text-red-800 uppercase leading-none">Markas</div>
+                    <div id="hud-lives" class="font-display text-base sm:text-lg font-bold text-red-700 leading-tight">10</div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-amber-100 border-2 border-amber-400 rounded-xl px-2.5 py-1">
+                <span class="text-lg sm:text-xl">🌾</span>
+                <div>
+                    <div class="text-[10px] font-extrabold text-amber-800 uppercase leading-none">Logistik</div>
+                    <div id="hud-resources" class="font-display text-base sm:text-lg font-bold text-amber-900 leading-tight">160</div>
+                </div>
+            </div>
+
+            <div class="hidden md:flex items-center gap-1.5 bg-emerald-100 border-2 border-emerald-400 rounded-xl px-2.5 py-1">
+                <span class="text-lg">⭐</span>
+                <div>
+                    <div class="text-[10px] font-extrabold text-emerald-800 uppercase leading-none">Skor</div>
+                    <div id="hud-score" class="font-display text-lg font-bold text-emerald-900 leading-tight">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tengah: Status Gelombang -->
+        <div class="flex items-center gap-2 bg-[#34442d] text-amber-100 px-3.5 py-1.5 rounded-xl border-2 border-[#5a734f]">
+            <span class="text-sm sm:text-base">🚩</span>
+            <span class="font-display text-sm sm:text-base tracking-wide">
+                GELOMBANG <span id="hud-wave" class="text-amber-300 font-bold">1</span> / 3
+            </span>
+        </div>
+
+        <!-- Kanan: Tombol Mulai Gelombang & Suara -->
+        <div class="flex items-center gap-2">
+            <button id="btn-start-wave" onclick="startNextWave()" class="btn-tactical bg-red-600 hover:bg-red-500 border-red-900 text-white font-display text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow cursor-pointer flex items-center gap-1.5">
+                <span>⚔️</span>
+                <span id="btn-wave-text">Mulai Gelombang 1</span>
+            </button>
+
+            <button id="btn-sound" onclick="toggleSound()" class="btn-tactical bg-amber-200 hover:bg-amber-300 border-amber-600 text-amber-950 p-2 rounded-xl text-base cursor-pointer" title="Suara Efek">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- ================= AREA KANVAS MEDAN PERTEMPURAN ================= -->
+    <main id="canvas-wrapper" class="hidden relative w-full max-w-5xl flex-1 min-h-[340px] sm:min-h-[440px] max-h-[560px] rounded-2xl overflow-hidden border-4 border-[#7c5e3c] shadow-2xl bg-[#6ab04c]">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Banner Petunjuk Singkat di Atas Kanvas -->
+        <div id="canvas-tip" class="absolute top-2.5 left-1/2 -translate-x-1/2 bg-black/70 text-amber-100 text-xs sm:text-sm px-3.5 py-1 rounded-full pointer-events-none whitespace-nowrap backdrop-blur-xs">
+            👆 Klik kotak tanda <strong>(+)</strong> di peta untuk membangun Pos Pertahanan!
+        </div>
+
+        <!-- Toast Notifikasi Fakta Sejarah setelah Bangun Pos -->
+        <div id="history-toast" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-md bg-emerald-950/95 text-emerald-50 border-2 border-emerald-400 rounded-2xl p-3.5 shadow-xl z-20 animate-pop">
+            <div class="flex items-start gap-2.5">
+                <span class="text-2xl">📜</span>
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Pos Terbangun! Fakta Pahlawan:</div>
+                    <p id="history-toast-text" class="text-xs sm:text-sm leading-snug mt-0.5"></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ================= BAR INFO POS DI BAWAH ================= -->
+    <footer id="bottom-legend" class="hidden w-full max-w-5xl mt-2 parchment-panel rounded-2xl px-3 py-2 sm:px-5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+            <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-3.5 rounded-full bg-amber-600 border border-amber-900"></span>
+                <span><strong>Bambu Runcing</strong> (60 🌾): Cepat, jarak dekat</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-600 border border-emerald-900"></span>
+                <span><strong>Dapur Umum</strong> (80 🌾): Perlambat musuh + Bonus 🌾</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="inline-block w-3.5 h-3.5 rounded-full bg-red-600 border border-red-900"></span>
+                <span><strong>Meriam Rampasan</strong> (110 🌾): Ledakan area kuat</span>
+            </div>
+        </div>
+        <div class="text-amber-900 font-bold">
+            💡 Klik pos yang sudah jadi untuk <strong>Upgrade</strong>!
+        </div>
+    </footer>
+
+    <!-- ================= MODAL 1: PILIH JENIS POS / UPGRADE ================= -->
+    <div id="modal-build" class="hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="parchment-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 animate-pop">
+            <div class="flex items-center justify-between border-b-2 border-dashed border-[#a6865e] pb-3 mb-4">
+                <div>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Markas Komando Rakyat</span>
+                    <h3 id="build-modal-title" class="font-display text-xl sm:text-2xl text-stone-900">Pilih Pos Pertahanan</h3>
+                </div>
+                <button onclick="closeAllModals()" class="w-9 h-9 rounded-full bg-stone-300 hover:bg-stone-400 text-stone-800 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+
+            <div id="build-options-container" class="space-y-3">
+                <!-- Diisi dinamis lewat JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: TANTANGAN STRATEGI PAHLAWAN (KUIS IPAS) ================= -->
+    <div id="modal-quiz" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="parchment-panel rounded-3xl max-w-xl w-full p-5 sm:p-7 animate-pop">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="bg-red-700 text-white text-xs font-bold px-3 py-1 rounded-full tracking-wider uppercase">
+                    🎖️ Tantangan Strategi Pahlawan
+                </span>
+                <span id="quiz-topic-badge" class="text-xs font-bold text-amber-900 bg-amber-200 px-2.5 py-1 rounded-lg border border-amber-400">
+                    Perlawanan Daerah
+                </span>
+            </div>
+
+            <p id="quiz-question" class="text-base sm:text-lg font-bold text-stone-900 leading-snug mb-4">
+                Pertanyaan sejarah muncul di sini...
+            </p>
+
+            <div id="quiz-choices" class="space-y-2.5">
+                <!-- Pilihan A, B, C, D -->
+            </div>
+
+            <!-- Umpan Balik Jika Salah -->
+            <div id="quiz-wrong-feedback" class="hidden mt-4 p-3.5 rounded-2xl bg-red-100 border-2 border-red-400 text-red-950 text-xs sm:text-sm">
+                <div class="font-bold mb-1">⚠️ Strategi Belum Tepat!</div>
+                <p id="quiz-wrong-text"></p>
+                <button onclick="closeAllModals()" class="mt-2.5 btn-tactical bg-red-600 border-red-900 text-white px-4 py-1.5 rounded-xl font-bold text-xs cursor-pointer">
+                    Siap, Coba Lagi!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LAYAR AWAL (START SCREEN) ================= -->
+    <div id="screen-start" class="fixed inset-0 z-50 bg-[#1a2417]/90 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="parchment-panel rounded-3xl max-w-2xl w-full p-6 sm:p-8 text-center animate-pop my-auto">
+            <div class="flex justify-center mb-3">
+                <div class="inline-flex items-center gap-2 bg-red-700 text-white px-4 py-1 rounded-full text-xs sm:text-sm font-bold tracking-wider shadow">
+                    <span>🇮🇩</span>
+                    <span>IPAS KELAS 6 • BAB JEJAK SANG PAHLAWAN</span>
+                </div>
+            </div>
+
+            <h1 class="font-display text-3xl sm:text-5xl text-stone-900 tracking-tight">
+                BENTENG PERTAHANAN RAKYAT
+            </h1>
+            <p class="text-sm sm:text-base font-semibold text-amber-900 mt-1">
+                Pertahankan Markas Kemerdekaan dengan Taktik & Pengetahuan Sejarah!
+            </p>
+
+            <div class="bg-[#efe1c6] border-2 border-[#b5966d] rounded-2xl p-4 sm:p-5 my-5 text-left text-xs sm:text-sm space-y-2.5 text-stone-800">
+                <div class="font-bold text-stone-900 text-sm sm:text-base">📜 Misi Komandan Muda:</div>
+                <p>1. Pasukan penjajah akan berbaris menyusuri jalur menuju <strong>Markas Rakyat</strong> di ujung peta.</p>
+                <p>2. Klik <strong>slot strategis (+)</strong> di sepanjang jalur untuk membangun <em>Pos Bambu Runcing</em>, <em>Dapur Umum</em>, atau <em>Meriam Rampasan</em>.</p>
+                <p>3. Jawab pertanyaan seputar <strong>Jejak Sang Pahlawan</strong> (perlawanan daerah, pergerakan nasional, proklamasi, hingga mempertahankan kemerdekaan) untuk mendirikan pos!</p>
+                <p>4. Bertahanlah melewati <strong>3 Gelombang</strong> serangan untuk meraih kemenangan!</p>
+            </div>
+
+            <button onclick="initGame()" class="btn-tactical bg-red-600 hover:bg-red-500 border-red-900 text-white font-display text-xl sm:text-2xl px-8 py-4 rounded-2xl shadow-xl cursor-pointer w-full sm:w-auto">
+                🚩 MULAI PERTAHANAN
+            </button>
+        </div>
+    </div>
+
+    <!-- ================= LAYAR AKHIR (MENANG / KALAH) ================= -->
+    <div id="screen-end" class="hidden fixed inset-0 z-50 bg-[#1a2417]/90 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+        <div class="parchment-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center animate-pop my-auto">
+            <div id="end-badge" class="inline-block bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider mb-2">
+                Markas Berhasil Dipertahankan!
+            </div>
+
+            <h2 id="end-title" class="font-display text-3xl sm:text-4xl text-stone-900">
+                MERDEKA! RAKYAT MENANG!
+            </h2>
+
+            <p id="end-subtitle" class="text-xs sm:text-sm text-stone-700 mt-2 leading-relaxed">
+                Semangat persatuan dan kecerdasan strategimu berhasil memukul mundur seluruh gelombang pasukan penjajah!
+            </p>
+
+            <!-- Statistik Permainan -->
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4 my-5 bg-[#efe1c6] border-2 border-[#b5966d] rounded-2xl p-4">
+                <div>
+                    <div class="text-[11px] font-bold text-stone-600 uppercase">Skor Akhir</div>
+                    <div id="end-score" class="font-display text-2xl sm:text-3xl text-amber-800 font-bold">0</div>
+                </div>
+                <div class="border-x border-[#b5966d]">
+                    <div class="text-[11px] font-bold text-stone-600 uppercase">Kuis Benar</div>
+                    <div id="end-quiz-correct" class="font-display text-2xl sm:text-3xl text-emerald-700 font-bold">0</div>
+                </div>
+                <div>
+                    <div class="text-[11px] font-bold text-stone-600 uppercase">Sisa Markas</div>
+                    <div id="end-lives" class="font-display text-2xl sm:text-3xl text-red-700 font-bold">10</div>
+                </div>
+            </div>
+
+            <!-- Nilai-nilai Kepahlawanan -->
+            <div class="text-left bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 mb-6 text-xs sm:text-sm space-y-1.5 text-stone-800">
+                <div class="font-bold text-amber-950">🎖️ Nilai Keteladanan Pahlawan yang Dipelajari:</div>
+                <p>• <strong>Persatuan & Gotong Royong:</strong> Tentara dan rakyat saling bahu-membahu menjaga tanah air.</p>
+                <p>• <strong>Rela Berkorban & Pantang Menyerah:</strong> Perjuangan dilakukan baik melalui perlawanan fisik maupun diplomasi.</p>
+                <p>• <strong>Cinta Tanah Air:</strong> Pelajar masa kini meneruskan perjuangan pahlawan dengan giat belajar dan menjaga persatuan.</p>
+            </div>
+
+            <button onclick="initGame()" class="btn-tactical bg-emerald-600 hover:bg-emerald-500 border-emerald-900 text-white font-display text-lg sm:text-xl px-8 py-3.5 rounded-2xl shadow-lg cursor-pointer w-full sm:w-auto">
+                🔄 MAIN LAGI
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. BANK SOAL IPAS KELAS 6 SD — BAB "JEJAK SANG PAHLAWAN"
+           ========================================================================== */
+        const QUIZ_BANK = [
+            {
+                topic: "Perlawanan Daerah",
+                q: "Pangeran Diponegoro memimpin Perang Jawa (1825–1830) melawan Belanda menggunakan taktik serangan mendadak dan berpindah-pindah tempat yang disebut...",
+                options: ["Perang Gerilya", "Perang Terbuka", "Politik Etis", "Pelayaran Hongi"],
+                answer: 0,
+                fact: "Pangeran Diponegoro menggunakan taktik Perang Gerilya yang membuat pasukan Belanda kewalahan di wilayah Jawa Tengah dan Yogyakarta."
+            },
+            {
+                topic: "Perlawanan Daerah",
+                q: "Tokoh pahlawan dari Maluku yang memimpin perlawanan rakyat melawan Belanda hingga berhasil merebut Benteng Duurstede adalah...",
+                options: ["Sultan Hasanuddin", "Kapitan Pattimura", "Tuanku Imam Bonjol", "I Gusti Ketut Jelantik"],
+                answer: 1,
+                fact: "Kapitan Pattimura (Thomas Matulessy) memimpin rakyat Maluku merebut Benteng Duurstede di Saparua pada tahun 1817."
+            },
+            {
+                topic: "Perlawanan Daerah",
+                q: "Srikandi pejuang dari Aceh yang tetap gigih memimpin perlawanan gerilya melawan Belanda setelah suaminya (Teuku Umar) gugur adalah...",
+                options: ["R.A. Kartini", "Dewi Sartika", "Cut Nyak Dien", "Martha Christina Tiahahu"],
+                answer: 2,
+                fact: "Cut Nyak Dien terus memimpin perlawanan di pedalaman hutan Aceh dengan semangat pantang menyerah."
+            },
+            {
+                topic: "Perlawanan Daerah",
+                q: "Perlawanan rakyat Sumatra Barat melawan Belanda pada tahun 1821–1837 yang dipimpin oleh Tuanku Imam Bonjol dikenal sebagai...",
+                options: ["Perang Puputan", "Perang Padri", "Perang Banjar", "Perang Diponegoro"],
+                answer: 1,
+                fact: "Tuanku Imam Bonjol memimpin Perang Padri di Sumatra Barat dengan benteng pertahanan terkenal di Bonjol."
+            },
+            {
+                topic: "Pergerakan Nasional",
+                q: "Organisasi modern pertama di Indonesia yang didirikan oleh Dr. Sutomo dan para pelajar STOVIA pada 20 Mei 1908 adalah...",
+                options: ["Sarekat Islam", "Budi Utomo", "Indische Partij", "Perhimpunan Indonesia"],
+                answer: 1,
+                fact: "Berdirinya Budi Utomo pada 20 Mei 1908 diperingati sebagai Hari Kebangkitan Nasional."
+            },
+            {
+                topic: "Pergerakan Nasional",
+                q: "Peristiwa ikrar 'Satu Nusa, Satu Bangsa, dan Satu Bahasa Indonesia' oleh para pemuda dari berbagai daerah terjadi pada tanggal...",
+                options: ["20 Mei 1908", "17 Agustus 1945", "28 Oktober 1928", "10 November 1945"],
+                answer: 2,
+                fact: "Sumpah Pemuda tanggal 28 Oktober 1928 menyatukan perjuangan seluruh pemuda Nusantara."
+            },
+            {
+                topic: "Menjelang Proklamasi",
+                q: "Tujuan golongan muda membawa Ir. Soekarno dan Drs. Moh. Hatta ke Rengasdengklok pada 16 Agustus 1945 adalah...",
+                options: [
+                    "Menjauhkan mereka dari pengaruh Jepang agar segera memproklamasikan kemerdekaan",
+                    "Meminta bantuan senjata dari tentara Sekutu",
+                    "Menyusun undang-undang dasar bersama pemerintah Jepang",
+                    "Memindahkan ibu kota Indonesia ke Jawa Barat"
+                ],
+                answer: 0,
+                fact: "Peristiwa Rengasdengklok menunjukkan tekad golongan muda agar kemerdekaan Indonesia murni hasil perjuangan bangsa sendiri."
+            },
+            {
+                topic: "Proklamasi Kemerdekaan",
+                q: "Tokoh pemuda yang berperan mengetik naskah autentik Proklamasi Kemerdekaan Indonesia di rumah Laksamana Maeda adalah...",
+                options: ["Ahmad Soebardjo", "Sayuti Melik", "Sukarni", "Latief Hendraningrat"],
+                answer: 1,
+                fact: "Sayuti Melik mengetik naskah Proklamasi tulisan tangan Ir. Soekarno dengan beberapa penyempurnaan ejaan."
+            },
+            {
+                topic: "Proklamasi Kemerdekaan",
+                q: "Ibu Fatmawati berjasa besar dalam peristiwa Proklamasi Kemerdekaan 17 Agustus 1945 karena beliau...",
+                options: [
+                    "Menjahit Bendera Pusaka Merah Putih",
+                    "Membacakan teks Proklamasi",
+                    "Menggubah lagu Indonesia Raya",
+                    "Menyiarkan berita proklamasi ke luar negeri"
+                ],
+                answer: 0,
+                fact: "Ibu Fatmawati menjahit Bendera Pusaka Sang Saka Merah Putih yang dikibarkan saat Proklamasi 17 Agustus 1945."
+            },
+            {
+                topic: "Mempertahankan Kemerdekaan",
+                q: "Peristiwa pertempuran hebat di Surabaya pada 10 November 1945 yang digelorakan oleh pidato Bung Tomo diperingati sebagai...",
+                options: ["Hari Kebangkitan Nasional", "Hari Pahlawan", "Hari Kesaktian Pancasila", "Hari Sumpah Pemuda"],
+                answer: 1,
+                fact: "Keberanian arek-arek Suroboyo mempertahankan kemerdekaan pada 10 November 1945 diabadikan sebagai Hari Pahlawan."
+            },
+            {
+                topic: "Mempertahankan Kemerdekaan",
+                q: "Peristiwa pembumihangusan kota Bandung bagian selatan oleh rakyat dan pejuang pada Maret 1946 agar tidak dijadikan markas Sekutu disebut...",
+                options: ["Bandung Lautan Api", "Palagan Ambarawa", "Puputan Margarana", "Serangan Umum 1 Maret"],
+                answer: 0,
+                fact: "Dalam peristiwa Bandung Lautan Api, rakyat rela membakar rumahnya sendiri demi menjaga kedaulatan RI."
+            },
+            {
+                topic: "Mempertahankan Kemerdekaan",
+                q: "Meskipun sedang sakit parah dan harus ditandu keluar masuk hutan, Jenderal Soedirman tetap memimpin perang gerilya demi...",
+                options: [
+                    "Menunjukkan bahwa TNI dan rakyat tetap berjuang mempertahankan kemerdekaan",
+                    "Mencari wilayah kerajaan baru di pedalaman",
+                    "Menghindari pertemuan dengan para pemimpin bangsa",
+                    "Menunggu datangnya bantuan tentara asing"
+                ],
+                answer: 0,
+                fact: "Jenderal Soedirman adalah teladan pemimpin yang rela berkorban dan pantang menyerah membela kemerdekaan Indonesia."
+            },
+            {
+                topic: "Perjuangan Diplomasi",
+                q: "Selain perjuangan fisik (pertempuran), bangsa Indonesia juga mempertahankan kemerdekaan melalui jalur perundingan (diplomasi), seperti...",
+                options: [
+                    "Perundingan Linggarjati, Renville, dan KMB",
+                    "Sistem Tanam Paksa dan Kerja Rodi",
+                    "Kongres Pemuda I dan II",
+                    "Pembentukan BPUPKI dan PPKI"
+                ],
+                answer: 0,
+                fact: "Perundingan Linggarjati, Renville, Roem-Roijen, dan Konferensi Meja Bundar (KMB) membuahkan pengakuan kedaulatan Indonesia."
+            },
+            {
+                topic: "Keteladanan Pahlawan",
+                q: "Contoh sikap pelajar kelas 6 SD yang meneladani semangat persatuan para pahlawan di sekolah adalah...",
+                options: [
+                    "Bekerja sama dengan teman tanpa membeda-bedakan suku dan daerah asal",
+                    "Hanya mau berteman dengan teman yang satu daerah saja",
+                    "Mencontek saat ulangan agar mendapat nilai tinggi",
+                    "Mengabaikan kebersihan lingkungan sekolah"
+                ],
+                answer: 0,
+                fact: "Menjaga persatuan, saling menghargai perbedaan, dan giat belajar adalah cara siswa meneruskan perjuangan pahlawan."
+            }
+        ];
+
+        /* ==========================================================================
+           2. KONFIGURASI POS PERTAHANAN & GELOMBANG MUSUH
+           ========================================================================== */
+        const TOWER_TYPES = {
+            bambu: {
+                id: 'bambu',
+                name: 'Pos Bambu Runcing',
+                icon: '🎋',
+                cost: 60,
+                upgradeCost: 75,
+                range: 135,
+                damage: 24,
+                fireRate: 0.65, // detik antar serangan
+                color: '#d97706',
+                desc: 'Serangan cepat jarak dekat. Efektif menahan barisan depan musuh.'
+            },
+            dapur: {
+                id: 'dapur',
+                name: 'Pos Dapur Umum',
+                icon: '🍲',
+                cost: 80,
+                upgradeCost: 90,
+                range: 145,
+                damage: 8,
+                slowFactor: 0.55,
+                incomeAmount: 15,
+                fireRate: 1.4,
+                color: '#059669',
+                desc: 'Memperlambat langkah musuh di sekitar pos & menghasilkan +15 Logistik berkala!'
+            },
+            meriam: {
+                id: 'meriam',
+                name: 'Pos Meriam Rampasan',
+                icon: '💣',
+                cost: 110,
+                upgradeCost: 130,
+                range: 205,
+                damage: 58,
+                splashRadius: 68,
+                fireRate: 1.65,
+                color: '#dc2626',
+                desc: 'Jarak tembak jauh dengan daya ledak area untuk menghancurkan pasukan lapis baja.'
+            }
+        };
+
+        const WAVES_CONFIG = [
+            // Gelombang 1: 8 Pasukan Patroli
+            [
+                { type: 'patrol', delay: 0.8 },
+                { type: 'patrol', delay: 1.8 },
+                { type: 'patrol', delay: 1.8 },
+                { type: 'patrol', delay: 1.6 },
+                { type: 'scout', delay: 1.5 },
+                { type: 'patrol', delay: 1.6 },
+                { type: 'scout', delay: 1.4 },
+                { type: 'patrol', delay: 1.5 }
+            ],
+            // Gelombang 2: Patroli + Pengintai Cepat + Pasukan Berlapis Baja
+            [
+                { type: 'patrol', delay: 0.8 },
+                { type: 'scout', delay: 1.3 },
+                { type: 'heavy', delay: 2.0 },
+                { type: 'patrol', delay: 1.4 },
+                { type: 'scout', delay: 1.2 },
+                { type: 'heavy', delay: 2.0 },
+                { type: 'scout', delay: 1.2 },
+                { type: 'patrol', delay: 1.3 },
+                { type: 'heavy', delay: 2.0 },
+                { type: 'scout', delay: 1.2 }
+            ],
+            // Gelombang 3: Serangan Puncak + Komandan Ekspedisi (Boss Mini)
+            [
+                { type: 'scout', delay: 0.8 },
+                { type: 'heavy', delay: 1.6 },
+                { type: 'patrol', delay: 1.2 },
+                { type: 'heavy', delay: 1.6 },
+                { type: 'scout', delay: 1.1 },
+                { type: 'boss', delay: 2.4 },
+                { type: 'scout', delay: 1.2 },
+                { type: 'heavy', delay: 1.6 },
+                { type: 'patrol', delay: 1.1 },
+                { type: 'boss', delay: 2.5 }
+            ]
+        ];
+
+        const ENEMY_STATS = {
+            patrol: { name: 'Patroli', hp: 85, speed: 62, reward: 18, score: 25, radius: 14, color: '#334155', helmet: '#64748b' },
+            scout:  { name: 'Pengintai', hp: 60, speed: 95, reward: 20, score: 30, radius: 12, color: '#475569', helmet: '#eab308' },
+            heavy:  { name: 'Lapis Baja', hp: 230, speed: 42, reward: 32, score: 55, radius: 17, color: '#1e293b', helmet: '#94a3b8' },
+            boss:   { name: 'Komandan', hp: 520, speed: 35, reward: 65, score: 120, radius: 22, color: '#7f1d1d', helmet: '#facc15' }
+        };
+
+        /* ==========================================================================
+           3. AUDIO SINTETIS (WEB AUDIO API - TANPA FILE EKSTERNAL)
+           ========================================================================== */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function playSfx(type) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const now = audioCtx.currentTime;
+
+                if (type === 'shoot_bambu') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'shoot_meriam') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(42, now + 0.25);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'quiz_correct') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + i * 0.07);
+                        gain.gain.setValueAtTime(0.16, now + i * 0.07);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.07 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.07);
+                        osc.stop(now + i * 0.07 + 0.25);
+                    });
+                } else if (type === 'quiz_wrong') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.linearRampToValueAtTime(110, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.32);
+                } else if (type === 'base_hit') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.28);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } else if (type === 'victory') {
+                    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(f, now + i * 0.1);
+                        gain.gain.setValueAtTime(0.18, now + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.1 + 0.35);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now + i * 0.1);
+                        osc.stop(now + i * 0.1 + 0.35);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /* ==========================================================================
+           4. SETUP KANVAS & KOORDINAT PETA TAKTIS (SISTEM KOORDINAT LOGIS 960x520)
+           ========================================================================== */
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const LOGICAL_W = 960;
+        const LOGICAL_H = 520;
+
+        // Titik jalur berliku musuh dari kiri atas menuju Markas Rakyat di kanan bawah
+        const WAYPOINTS = [
+            { x: -30, y: 110 },
+            { x: 210, y: 110 },
+            { x: 210, y: 385 },
+            { x: 480, y: 385 },
+            { x: 480, y: 135 },
+            { x: 750, y: 135 },
+            { x: 750, y: 375 },
+            { x: 895, y: 375 } // Markas Rakyat
+        ];
+
+        // 8 Slot Strategis penempatan Pos Pertahanan di sisi jalur
+        const INITIAL_SLOTS = [
+            { id: 0, x: 130, y: 215, tower: null },
+            { id: 1, x: 300, y: 250, tower: null },
+            { id: 2, x: 350, y: 455, tower: null },
+            { id: 3, x: 395, y: 250, tower: null },
+            { id: 4, x: 570, y: 255, tower: null },
+            { id: 5, x: 625, y: 65,  tower: null },
+            { id: 6, x: 665, y: 255, tower: null },
+            { id: 7, x: 830, y: 255, tower: null }
+        ];
+
+        // Dekorasi Pohon & Batu di Peta
+        const SCENERY = [
+            { type: 'tree', x: 55, y: 340, r: 24 },
+            { type: 'tree', x: 85, y: 440, r: 28 },
+            { type: 'tree', x: 345, y: 80, r: 26 },
+            { type: 'tree', x: 865, y: 85, r: 28 },
+            { type: 'tree', x: 575, y: 455, r: 24 },
+            { type: 'rock', x: 120, y: 45, r: 14 },
+            { type: 'rock', x: 485, y: 465, r: 15 },
+            { type: 'rock', x: 880, y: 190, r: 13 }
+        ];
+
+        /* ==========================================================================
+           5. STATE UTAMA PERMAINAN
+           ========================================================================== */
+        const game = {
+            active: false,
+            paused: false,
+            lives: 10,
+            resources: 160,
+            score: 0,
+            waveIndex: 0, // 0, 1, 2
+            waveInProgress: false,
+            spawnQueue: [],
+            spawnTimer: 0,
+            slots: [],
+            enemies: [],
+            projectiles: [],
+            particles: [],
+            floatingTexts: [],
+            selectedSlotId: null,
+            pendingAction: null, // { slotId, towerType, isUpgrade, cost }
+            currentQuiz: null,
+            usedQuestionIndices: [],
+            quizCorrectCount: 0,
+            lastTime: 0
+        };
+
+        let toastTimer = null;
+
+        function resizeCanvas() {
+            const wrapper = document.getElementById('canvas-wrapper');
+            if (!wrapper) return;
+            const rect = wrapper.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function initGame() {
+            game.active = true;
+            game.paused = false;
+            game.lives = 10;
+            game.resources = 160;
+            game.score = 0;
+            game.waveIndex = 0;
+            game.waveInProgress = false;
+            game.spawnQueue = [];
+            game.spawnTimer = 0;
+            game.slots = INITIAL_SLOTS.map(s => ({ ...s, tower: null }));
+            game.enemies = [];
+            game.projectiles = [];
+            game.particles = [];
+            game.floatingTexts = [];
+            game.selectedSlotId = null;
+            game.pendingAction = null;
+            game.usedQuestionIndices = [];
+            game.quizCorrectCount = 0;
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-end').classList.add('hidden');
+            document.getElementById('hud-bar').classList.remove('hidden');
+            document.getElementById('canvas-wrapper').classList.remove('hidden');
+            document.getElementById('bottom-legend').classList.remove('hidden');
+            document.getElementById('history-toast').classList.add('hidden');
+
+            const waveBtn = document.getElementById('btn-start-wave');
+            waveBtn.disabled = false;
+            document.getElementById('btn-wave-text').textContent = 'Mulai Gelombang 1';
+
+            updateHUD();
+            resizeCanvas();
+            game.lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-lives').textContent = Math.max(0, game.lives);
+            document.getElementById('hud-resources').textContent = game.resources;
+            document.getElementById('hud-score').textContent = game.score;
+            document.getElementById('hud-wave').textContent = Math.min(3, game.waveIndex + 1);
+        }
+
+        /* ==========================================================================
+           6. MANAJEMEN GELOMBANG MUSUH (WAVE)
+           ========================================================================== */
+        function startNextWave() {
+            if (!game.active || game.waveInProgress || game.waveIndex >= WAVES_CONFIG.length) return;
+
+            game.waveInProgress = true;
+            game.spawnQueue = WAVES_CONFIG[game.waveIndex].map(item => ({ ...item }));
+            game.spawnTimer = 0.3;
+
+            const waveBtn = document.getElementById('btn-start-wave');
+            waveBtn.disabled = true;
+            document.getElementById('btn-wave-text').textContent = `Gelombang ${game.waveIndex + 1} Berlangsung...`;
+            document.getElementById('canvas-tip').innerHTML = `⚔️ Pertahankan jalur! Klik slot <strong>(+)</strong> kapan saja untuk menambah pos!`;
+        }
+
+        function spawnEnemy(type) {
+            const stats = ENEMY_STATS[type];
+            game.enemies.push({
+                type,
+                name: stats.name,
+                x: WAYPOINTS[0].x,
+                y: WAYPOINTS[0].y,
+                waypointIdx: 1,
+                hp: stats.hp,
+                maxHp: stats.hp,
+                baseSpeed: stats.speed,
+                slowTimer: 0,
+                reward: stats.reward,
+                score: stats.score,
+                radius: stats.radius,
+                color: stats.color,
+                helmet: stats.helmet,
+                walkPhase: Math.random() * Math.PI * 2
+            });
+        }
+
+        /* ==========================================================================
+           7. INTERAKSI KLIK SLOT, MODAL PEMBANGUNAN, & TANTANGAN KUIS IPAS
+           ========================================================================== */
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!game.active || game.paused) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = LOGICAL_W / rect.width;
+            const scaleY = LOGICAL_H / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            // Cek apakah pemain menekan salah satu dari 8 slot strategis
+            for (const slot of game.slots) {
+                const dist = Math.hypot(clickX - slot.x, clickY - slot.y);
+                if (dist <= 34) {
+                    openBuildModal(slot.id);
+                    return;
+                }
+            }
+        });
+
+        function openBuildModal(slotId) {
+            const slot = game.slots.find(s => s.id === slotId);
+            if (!slot) return;
+
+            game.selectedSlotId = slotId;
+            game.paused = true;
+
+            const titleEl = document.getElementById('build-modal-title');
+            const container = document.getElementById('build-options-container');
+            container.innerHTML = '';
+
+            if (!slot.tower) {
+                titleEl.textContent = `Bangun Pos di Sektor #${slotId + 1}`;
+                Object.values(TOWER_TYPES).forEach(t => {
+                    const canAfford = game.resources >= t.cost;
+                    const card = document.createElement('div');
+                    card.className = `p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 ${canAfford ? 'bg-white border-amber-400' : 'bg-stone-200 border-stone-300 opacity-75'}`;
+                    card.innerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="text-3xl bg-amber-100 p-2 rounded-xl border border-amber-300">${t.icon}</div>
+                            <div>
+                                <div class="font-display text-base sm:text-lg text-stone-900">${t.name}</div>
+                                <p class="text-xs text-stone-600 leading-snug">${t.desc}</p>
+                            </div>
+                        </div>
+                        <button ${canAfford ? '' : 'disabled'} onclick="triggerQuizForAction(${slotId}, '${t.id}', false)"
+                            class="btn-tactical bg-emerald-600 hover:bg-emerald-500 border-emerald-900 text-white font-display text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shrink-0 cursor-pointer">
+                            ${t.cost} 🌾<br><span class="text-[10px] font-sans font-bold">Bangun</span>
+                        </button>
+                    `;
+                    container.appendChild(card);
+                });
+            } else {
+                const tInfo = TOWER_TYPES[slot.tower.type];
+                titleEl.textContent = `${tInfo.name} (Tingkat ${slot.tower.level})`;
+
+                if (slot.tower.level < 2) {
+                    const canAfford = game.resources >= tInfo.upgradeCost;
+                    const upgCard = document.createElement('div');
+                    upgCard.className = `p-4 rounded-2xl border-2 flex items-center justify-between gap-3 ${canAfford ? 'bg-white border-amber-500' : 'bg-stone-200 border-stone-300 opacity-75'}`;
+                    upgCard.innerHTML = `
+                        <div class="flex items-start gap-3">
+                            <div class="text-3xl bg-amber-100 p-2 rounded-xl">⬆️</div>
+                            <div>
+                                <div class="font-display text-base sm:text-lg text-stone-900">Tingkatkan ke Tingkat 2</div>
+                                <p class="text-xs text-stone-600">Memperkuat serangan (+45%), memperluas jangkauan, dan mempercepat dukungan pos!</p>
+                            </div>
+                        </div>
+                        <button ${canAfford ? '' : 'disabled'} onclick="triggerQuizForAction(${slotId}, '${tInfo.id}', true)"
+                            class="btn-tactical bg-amber-600 hover:bg-amber-500 border-amber-900 text-white font-display text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shrink-0 cursor-pointer">
+                            ${tInfo.upgradeCost} 🌾<br><span class="text-[10px] font-sans font-bold">Upgrade</span>
+                        </button>
+                    `;
+                    container.appendChild(upgCard);
+                } else {
+                    const maxCard = document.createElement('div');
+                    maxCard.className = 'p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-500 text-emerald-950 text-sm font-bold text-center';
+                    maxCard.textContent = '🎖️ Pos ini sudah mencapai kekuatan maksimal (Tingkat 2)!';
+                    container.appendChild(maxCard);
+                }
+            }
+
+            document.getElementById('modal-build').classList.remove('hidden');
+        }
+
+        function triggerQuizForAction(slotId, towerType, isUpgrade) {
+            const tInfo = TOWER_TYPES[towerType];
+            const cost = isUpgrade ? tInfo.upgradeCost : tInfo.cost;
+            if (game.resources < cost) return;
+
+            game.pendingAction = { slotId, towerType, isUpgrade, cost };
+            document.getElementById('modal-build').classList.add('hidden');
+
+            // Pilih soal yang belum dipakai
+            if (game.usedQuestionIndices.length >= QUIZ_BANK.length) {
+                game.usedQuestionIndices = [];
+            }
+            let qIdx;
+            do {
+                qIdx = Math.floor(Math.random() * QUIZ_BANK.length);
+            } while (game.usedQuestionIndices.includes(qIdx));
+            game.usedQuestionIndices.push(qIdx);
+
+            const quiz = QUIZ_BANK[qIdx];
+            game.currentQuiz = quiz;
+
+            document.getElementById('quiz-topic-badge').textContent = quiz.topic;
+            document.getElementById('quiz-question').textContent = quiz.q;
+            document.getElementById('quiz-wrong-feedback').classList.add('hidden');
+
+            const choicesEl = document.getElementById('quiz-choices');
+            choicesEl.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            quiz.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'quiz-opt-btn w-full text-left p-3 sm:p-3.5 rounded-2xl bg-white hover:bg-amber-100 border-2 border-amber-400 font-semibold text-xs sm:text-sm text-stone-900 flex items-center gap-3 transition cursor-pointer';
+                btn.innerHTML = `
+                    <span class="w-7 h-7 rounded-lg bg-amber-700 text-white font-display flex items-center justify-center shrink-0">${letters[idx]}</span>
+                    <span>${optText}</span>
+                `;
+                btn.onclick = () => submitQuizAnswer(idx, btn);
+                choicesEl.appendChild(btn);
+            });
+
+            document.getElementById('modal-quiz').classList.remove('hidden');
+        }
+
+        function submitQuizAnswer(selectedIdx, btnEl) {
+            const quiz = game.currentQuiz;
+            const allBtns = document.querySelectorAll('.quiz-opt-btn');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (selectedIdx === quiz.answer) {
+                playSfx('quiz_correct');
+                btnEl.classList.remove('bg-white', 'border-amber-400');
+                btnEl.classList.add('bg-emerald-200', 'border-emerald-600');
+
+                game.quizCorrectCount += 1;
+                game.score += 50;
+
+                setTimeout(() => {
+                    executePendingBuild();
+                    showHistoryToast(quiz.fact);
+                    closeAllModals();
+                }, 420);
+            } else {
+                playSfx('quiz_wrong');
+                btnEl.classList.remove('bg-white', 'border-amber-400');
+                btnEl.classList.add('bg-red-200', 'border-red-600');
+
+                const wrongBox = document.getElementById('quiz-wrong-feedback');
+                document.getElementById('quiz-wrong-text').textContent =
+                    `Jawaban yang tepat adalah: "${quiz.options[quiz.answer]}". Logistikmu tetap utuh—silakan pilih slot lagi untuk mencoba!`;
+                wrongBox.classList.remove('hidden');
+            }
+        }
+
+        function executePendingBuild() {
+            const act = game.pendingAction;
+            if (!act) return;
+
+            const slot = game.slots.find(s => s.id === act.slotId);
+            const tInfo = TOWER_TYPES[act.towerType];
+
+            game.resources -= act.cost;
+
+            if (!act.isUpgrade) {
+                slot.tower = {
+                    type: act.towerType,
+                    level: 1,
+                    cooldown: 0,
+                    incomeTimer: 5.5,
+                    angle: 0
+                };
+            } else if (slot.tower) {
+                slot.tower.level = 2;
+            }
+
+            spawnParticles(slot.x, slot.y, tInfo.color, 18);
+            addFloatingText(slot.x, slot.y - 22, act.isUpgrade ? 'UPGRADE TINGKAT 2!' : 'POS BERDIRI!', '#fef08a');
+            updateHUD();
+        }
+
+        function showHistoryToast(factText) {
+            const toast = document.getElementById('history-toast');
+            document.getElementById('history-toast-text').textContent = factText;
+            toast.classList.remove('hidden');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 6500);
+        }
+
+        function closeAllModals() {
+            document.getElementById('modal-build').classList.add('hidden');
+            document.getElementById('modal-quiz').classList.add('hidden');
+            game.pendingAction = null;
+            game.paused = false;
+            game.lastTime = performance.now();
+        }
+
+        /* ==========================================================================
+           8. SIMULASI LOGIKA PERTEMPURAN (UPDATE LOOP)
+           ========================================================================== */
+        function updateSimulation(dt) {
+            // 1. Spawn musuh dalam gelombang aktif
+            if (game.waveInProgress) {
+                if (game.spawnQueue.length > 0) {
+                    game.spawnTimer -= dt;
+                    if (game.spawnTimer <= 0) {
+                        const nextEnemy = game.spawnQueue.shift();
+                        spawnEnemy(nextEnemy.type);
+                        game.spawnTimer = game.spawnQueue.length > 0 ? game.spawnQueue[0].delay : 0;
+                    }
+                } else if (game.enemies.length === 0) {
+                    // Gelombang selesai!
+                    game.waveInProgress = false;
+                    game.waveIndex += 1;
+
+                    if (game.waveIndex >= WAVES_CONFIG.length) {
+                        triggerEndGame(true);
+                        return;
+                    } else {
+                        const bonusWave = 45;
+                        game.resources += bonusWave;
+                        game.score += 100;
+                        addFloatingText(LOGICAL_W / 2, LOGICAL_H / 2, `GELOMBANG SELESAI! +${bonusWave} 🌾`, '#fde047');
+                        updateHUD();
+
+                        const waveBtn = document.getElementById('btn-start-wave');
+                        waveBtn.disabled = false;
+                        document.getElementById('btn-wave-text').textContent = `Mulai Gelombang ${game.waveIndex + 1}`;
+                    }
+                }
+            }
+
+            // 2. Update pergerakan musuh di sepanjang jalur
+            for (let i = game.enemies.length - 1; i >= 0; i--) {
+                const e = game.enemies[i];
+                e.walkPhase += dt * 9;
+
+                if (e.slowTimer > 0) {
+                    e.slowTimer = Math.max(0, e.slowTimer - dt);
+                }
+                const currentSpeed = e.slowTimer > 0 ? e.baseSpeed * 0.55 : e.baseSpeed;
+
+                const targetWp = WAYPOINTS[e.waypointIdx];
+                const dx = targetWp.x - e.x;
+                const dy = targetWp.y - e.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= currentSpeed * dt) {
+                    e.x = targetWp.x;
+                    e.y = targetWp.y;
+                    e.waypointIdx += 1;
+
+                    if (e.waypointIdx >= WAYPOINTS.length) {
+                        // Musuh mencapai Markas Rakyat
+                        playSfx('base_hit');
+                        const dmgToBase = e.type === 'boss' ? 3 : 1;
+                        game.lives -= dmgToBase;
+                        spawnParticles(895, 375, '#ef4444', 20);
+                        addFloatingText(865, 335, `-${dmgToBase} ❤️`, '#fca5a5');
+                        game.enemies.splice(i, 1);
+                        updateHUD();
+
+                        if (game.lives <= 0) {
+                            triggerEndGame(false);
+                            return;
+                        }
+                    }
+                } else {
+                    e.x += (dx / dist) * currentSpeed * dt;
+                    e.y += (dy / dist) * currentSpeed * dt;
+                }
+            }
+
+            // 3. Update perilaku setiap Pos Pertahanan
+            for (const slot of game.slots) {
+                const tower = slot.tower;
+                if (!tower) continue;
+
+                const tInfo = TOWER_TYPES[tower.type];
+                const levelMult = tower.level === 2 ? 1.45 : 1.0;
+                const effectiveRange = tInfo.range * (tower.level === 2 ? 1.15 : 1.0);
+
+                // Pos Dapur Umum menghasilkan logistik berkala selama gelombang berlangsung
+                if (tower.type === 'dapur' && game.waveInProgress) {
+                    tower.incomeTimer -= dt;
+                    if (tower.incomeTimer <= 0) {
+                        const gain = tower.level === 2 ? 22 : 15;
+                        game.resources += gain;
+                        addFloatingText(slot.x, slot.y - 26, `+${gain} 🌾`, '#86efac');
+                        updateHUD();
+                        tower.incomeTimer = 6.0;
+                    }
+                }
+
+                tower.cooldown = Math.max(0, tower.cooldown - dt);
+
+                // Cari musuh terjauh di jalur yang masuk dalam jangkauan
+                let targetEnemy = null;
+                let maxProgress = -1;
+
+                for (const e of game.enemies) {
+                    const dist = Math.hypot(e.x - slot.x, e.y - slot.y);
+                    if (dist <= effectiveRange) {
+                        const progress = e.waypointIdx * 1000 - Math.hypot(WAYPOINTS[e.waypointIdx].x - e.x, WAYPOINTS[e.waypointIdx].y - e.y);
+                        if (progress > maxProgress) {
+                            maxProgress = progress;
+                            targetEnemy = e;
+                        }
+                    }
+                }
+
+                if (targetEnemy) {
+                    tower.angle = Math.atan2(targetEnemy.y - slot.y, targetEnemy.x - slot.x);
+
+                    if (tower.cooldown <= 0) {
+                        tower.cooldown = tInfo.fireRate / (tower.level === 2 ? 1.15 : 1.0);
+
+                        if (tower.type === 'dapur') {
+                            // Gelombang dukungan area: perlambat semua musuh dalam jangkauan
+                            for (const e of game.enemies) {
+                                if (Math.hypot(e.x - slot.x, e.y - slot.y) <= effectiveRange) {
+                                    e.slowTimer = 2.2;
+                                    damageEnemy(e, Math.round(tInfo.damage * levelMult));
+                                }
+                            }
+                            spawnParticles(slot.x, slot.y, '#34d399', 10);
+                        } else {
+                            // Tembakkan proyektil (Bambu atau Meriam)
+                            playSfx(tower.type === 'meriam' ? 'shoot_meriam' : 'shoot_bambu');
+                            game.projectiles.push({
+                                kind: tower.type,
+                                x: slot.x,
+                                y: slot.y,
+                                target: targetEnemy,
+                                speed: tower.type === 'meriam' ? 340 : 480,
+                                damage: Math.round(tInfo.damage * levelMult),
+                                splash: tower.type === 'meriam' ? tInfo.splashRadius * (tower.level === 2 ? 1.2 : 1.0) : 0
+                            });
+                        }
+                    }
+                }
+            }
+
+            // 4. Update Proyektil
+            for (let i = game.projectiles.length - 1; i >= 0; i--) {
+                const p = game.projectiles[i];
+                if (!game.enemies.includes(p.target)) {
+                    game.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                const dx = p.target.x - p.x;
+                const dy = p.target.y - p.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist <= p.speed * dt + 8) {
+                    if (p.splash > 0) {
+                        // Ledakan area meriam
+                        spawnParticles(p.target.x, p.target.y, '#f97316', 18);
+                        for (let j = game.enemies.length - 1; j >= 0; j--) {
+                            const e = game.enemies[j];
+                            if (Math.hypot(e.x - p.target.x, e.y - p.target.y) <= p.splash) {
+                                damageEnemy(e, p.damage);
+                            }
+                        }
+                    } else {
+                        spawnParticles(p.target.x, p.target.y, '#fbbf24', 7);
+                        damageEnemy(p.target, p.damage);
+                    }
+                    game.projectiles.splice(i, 1);
+                } else {
+                    p.x += (dx / dist) * p.speed * dt;
+                    p.y += (dy / dist) * p.speed * dt;
+                    p.angle = Math.atan2(dy, dx);
+                }
+            }
+
+            // 5. Update Partikel & Floating Text
+            for (let i = game.particles.length - 1; i >= 0; i--) {
+                const pt = game.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.life -= dt * 2.2;
+                if (pt.life <= 0) game.particles.splice(i, 1);
+            }
+
+            for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = game.floatingTexts[i];
+                ft.y -= 28 * dt;
+                ft.life -= dt * 1.1;
+                if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+            }
+        }
+
+        function damageEnemy(enemy, amount) {
+            enemy.hp -= amount;
+            if (enemy.hp <= 0) {
+                const idx = game.enemies.indexOf(enemy);
+                if (idx !== -1) {
+                    game.enemies.splice(idx, 1);
+                    game.resources += enemy.reward;
+                    game.score += enemy.score;
+                    spawnParticles(enemy.x, enemy.y, '#facc15', 14);
+                    addFloatingText(enemy.x, enemy.y - 16, `+${enemy.reward} 🌾`, '#fef08a');
+                    updateHUD();
+                }
+            }
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const spd = 30 + Math.random() * 90;
+                game.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    color,
+                    size: 3 + Math.random() * 4,
+                    life: 1.0
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color) {
+            game.floatingTexts.push({ x, y, text, color, life: 1.0 });
+        }
+
+        function triggerEndGame(isWin) {
+            game.active = false;
+            closeAllModals();
+
+            document.getElementById('hud-bar').classList.add('hidden');
+            document.getElementById('canvas-wrapper').classList.add('hidden');
+            document.getElementById('bottom-legend').classList.add('hidden');
+            document.getElementById('screen-end').classList.remove('hidden');
+
+            const badge = document.getElementById('end-badge');
+            const title = document.getElementById('end-title');
+            const subtitle = document.getElementById('end-subtitle');
+
+            if (isWin) {
+                playSfx('victory');
+                badge.textContent = '🎖️ Kemenangan Gemilang!';
+                badge.className = 'inline-block bg-emerald-700 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider mb-2';
+                title.textContent = 'MERDEKA! MARKAS AMAN!';
+                subtitle.textContent = 'Luar biasa, Komandan! Seluruh gelombang pasukan penjajah berhasil dipukul mundur berkat taktik dan pengetahuan sejarahmu.';
+            } else {
+                playSfx('base_hit');
+                badge.textContent = '⚠️ Pertahanan Tembus';
+                badge.className = 'inline-block bg-red-700 text-white text-xs sm:text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider mb-2';
+                title.textContent = 'JANGAN MENYERAH, PEJUANG!';
+                subtitle.textContent = 'Pahlawan sejati selalu bangkit kembali. Susun lebih banyak Pos Bambu Runcing & Meriam di tikungan jalur lalu coba lagi!';
+            }
+
+            document.getElementById('end-score').textContent = game.score;
+            document.getElementById('end-quiz-correct').textContent = game.quizCorrectCount;
+            document.getElementById('end-lives').textContent = Math.max(0, game.lives);
+        }
+
+        /* ==========================================================================
+           9. RENDER VISUAL PETA TAKTIS & ANIMASI DI HTML5 CANVAS
+           ========================================================================== */
+        function renderScene() {
+            const scaleX = canvas.width / LOGICAL_W;
+            const scaleY = canvas.height / LOGICAL_H;
+
+            ctx.save();
+            ctx.scale(scaleX, scaleY);
+
+            // 1. Hamparan Padang Rumput Hijau Ceria
+            ctx.fillStyle = '#78b856';
+            ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+            // Tekstur petak peta taktis halus
+            ctx.strokeStyle = 'rgba(42, 72, 28, 0.12)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx < LOGICAL_W; gx += 48) {
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, LOGICAL_H); ctx.stroke();
+            }
+            for (let gy = 0; gy < LOGICAL_H; gy += 48) {
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(LOGICAL_W, gy); ctx.stroke();
+            }
+
+            // 2. Gambar Jalur Tanah Berliku
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Pinggiran jalur tanah gelap
+            ctx.strokeStyle = '#9c784c';
+            ctx.lineWidth = 56;
+            ctx.beginPath();
+            WAYPOINTS.forEach((wp, i) => i === 0 ? ctx.moveTo(wp.x, wp.y) : ctx.lineTo(wp.x, wp.y));
+            ctx.stroke();
+
+            // Badan jalan tanah utama
+            ctx.strokeStyle = '#d6b483';
+            ctx.lineWidth = 46;
+            ctx.beginPath();
+            WAYPOINTS.forEach((wp, i) => i === 0 ? ctx.moveTo(wp.x, wp.y) : ctx.lineTo(wp.x, wp.y));
+            ctx.stroke();
+
+            // Garis putus-putus arah kompas di tengah jalur
+            ctx.strokeStyle = 'rgba(120, 83, 42, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([12, 14]);
+            ctx.beginPath();
+            WAYPOINTS.forEach((wp, i) => i === 0 ? ctx.moveTo(wp.x, wp.y) : ctx.lineTo(wp.x, wp.y));
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 3. Dekorasi Pohon & Batu
+            for (const item of SCENERY) {
+                if (item.type === 'tree') {
+                    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+                    ctx.beginPath(); ctx.arc(item.x + 4, item.y + 6, item.r, 0, Math.PI * 2); ctx.fill();
+
+                    ctx.fillStyle = '#3b7a2a';
+                    ctx.beginPath(); ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2); ctx.fill();
+
+                    ctx.fillStyle = '#559e3c';
+                    ctx.beginPath(); ctx.arc(item.x - 4, item.y - 4, item.r * 0.72, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#8c969e';
+                    ctx.beginPath(); ctx.ellipse(item.x, item.y, item.r, item.r * 0.7, 0.2, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            // 4. Penanda Titik Masuk Musuh (Kiri)
+            ctx.fillStyle = '#991b1b';
+            ctx.beginPath();
+            ctx.roundRect(6, 86, 62, 48, 10);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Plus Jakarta Sans, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('ARAH', 37, 106);
+            ctx.fillText('MUSUH ➔', 37, 121);
+
+            // 5. Markas Rakyat Indonesia di Ujung Jalur (Kanan Bawah)
+            drawPeopleBase(895, 375);
+
+            // 6. Gambar 8 Slot Strategis & Pos Pertahanan yang Terbangun
+            for (const slot of game.slots) {
+                if (!slot.tower) {
+                    // Slot kosong bergaya taktis
+                    ctx.fillStyle = 'rgba(254, 243, 199, 0.85)';
+                    ctx.strokeStyle = '#78350f';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 4]);
+                    ctx.beginPath();
+                    ctx.arc(slot.x, slot.y, 26, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Tanda +
+                    ctx.fillStyle = '#78350f';
+                    ctx.font = 'bold 24px Fredoka, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('+', slot.x, slot.y + 1);
+                } else {
+                    drawTower(slot);
+                }
+            }
+
+            // 7. Gambar Pasukan Musuh
+            for (const e of game.enemies) {
+                drawEnemy(e);
+            }
+
+            // 8. Gambar Proyektil
+            for (const p of game.projectiles) {
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.angle || 0);
+                if (p.kind === 'bambu') {
+                    ctx.fillStyle = '#854d0e';
+                    ctx.fillRect(-10, -2.5, 20, 5);
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath(); ctx.moveTo(10, -3); ctx.lineTo(16, 0); ctx.lineTo(10, 3); ctx.fill();
+                } else {
+                    ctx.fillStyle = '#1f2937';
+                    ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#f97316';
+                    ctx.beginPath(); ctx.arc(-4, 0, 4, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            // 9. Gambar Partikel Ledakan
+            for (const pt of game.particles) {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // 10. Gambar Floating Text (+Logistik / Damage / Upgrade)
+            for (const ft of game.floatingTexts) {
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = 'bold 15px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#1c1917';
+                ctx.lineWidth = 3;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.restore();
+        }
+
+        function drawPeopleBase(bx, by) {
+            // Bayangan markas
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath(); ctx.ellipse(bx, by + 26, 44, 16, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Badan benteng bambu & bata
+            ctx.fillStyle = '#b45309';
+            ctx.strokeStyle = '#451a03';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(bx - 36, by - 26, 72, 52, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // Atap joglo klasik
+            ctx.fillStyle = '#7c2d12';
+            ctx.beginPath();
+            ctx.moveTo(bx - 44, by - 22);
+            ctx.lineTo(bx, by - 48);
+            ctx.lineTo(bx + 44, by - 22);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Tiang & Bendera Merah Putih Berkibar
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(bx, by - 46); ctx.lineTo(bx, by - 82); ctx.stroke();
+
+            ctx.fillStyle = '#dc2626';
+            ctx.fillRect(bx + 2, by - 82, 28, 10);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(bx + 2, by - 72, 28, 10);
+
+            // Label Markas
+            ctx.fillStyle = '#fef3c7';
+            ctx.font = 'bold 11px Plus Jakarta Sans, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('MARKAS', bx, by + 5);
+            ctx.fillText('RAKYAT', bx, by + 18);
+        }
+
+        function drawTower(slot) {
+            const t = slot.tower;
+            const info = TOWER_TYPES[t.type];
+
+            // Lingkaran jangkauan halus
+            const effectiveRange = info.range * (t.level === 2 ? 1.15 : 1.0);
+            ctx.fillStyle = t.type === 'dapur' ? 'rgba(16, 185, 129, 0.10)' : 'rgba(255, 255, 255, 0.07)';
+            ctx.beginPath();
+            ctx.arc(slot.x, slot.y, effectiveRange, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Alas Pos Pertahanan
+            ctx.fillStyle = info.color;
+            ctx.strokeStyle = '#1c1917';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(slot.x, slot.y, 27, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Cincin Emas jika Tingkat 2
+            if (t.level === 2) {
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(slot.x, slot.y, 31, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Ikon Pos
+            ctx.font = '24px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(info.icon, slot.x, slot.y + 1);
+
+            // Badge Level
+            ctx.fillStyle = '#1c1917';
+            ctx.beginPath();
+            ctx.roundRect(slot.x - 16, slot.y + 18, 32, 14, 5);
+            ctx.fill();
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 10px Plus Jakarta Sans, sans-serif';
+            ctx.fillText(`Lv.${t.level}`, slot.x, slot.y + 25);
+        }
+
+        function drawEnemy(e) {
+            const bob = Math.sin(e.walkPhase) * 2.5;
+
+            // Bayangan
+            ctx.fillStyle = 'rgba(0,0,0,0.22)';
+            ctx.beginPath(); ctx.ellipse(e.x, e.y + e.radius, e.radius * 0.9, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Badan Pasukan
+            ctx.fillStyle = e.color;
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y + bob, e.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Topi / Helm Pasukan
+            ctx.fillStyle = e.helmet;
+            ctx.beginPath();
+            ctx.arc(e.x, e.y - 4 + bob, e.radius * 0.72, Math.PI, 0);
+            ctx.fill();
+
+            // Efek aura biru/hijau jika melambat karena Dapur Umum
+            if (e.slowTimer > 0) {
+                ctx.strokeStyle = '#34d399';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y + bob, e.radius + 4, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Bar Nyawa (HP Bar) di atas musuh
+            const barW = e.radius * 2.2;
+            const barH = 5;
+            const hpRatio = Math.max(0, e.hp / e.maxHp);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(e.x - barW / 2, e.y - e.radius - 12, barW, barH);
+            ctx.fillStyle = hpRatio > 0.5 ? '#22c55e' : (hpRatio > 0.25 ? '#eab308' : '#ef4444');
+            ctx.fillRect(e.x - barW / 2, e.y - e.radius - 12, barW * hpRatio, barH);
+        }
+
+        /* ==========================================================================
+           10. LOOP ANIMASI UTAMA
+           ========================================================================== */
+        function gameLoop(now) {
+            if (!game.active) return;
+
+            const dt = Math.min((now - game.lastTime) / 1000, 0.08);
+            game.lastTime = now;
+
+            if (!game.paused) {
+                updateSimulation(dt);
+            }
+            renderScene();
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
